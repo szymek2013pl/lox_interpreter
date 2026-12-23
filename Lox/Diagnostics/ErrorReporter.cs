@@ -1,6 +1,6 @@
 ﻿namespace Lox.Diagnostics;
 
-public class ErrorReporter
+public sealed class ErrorReporter
 {
 
     public bool HadError { get; private set; }

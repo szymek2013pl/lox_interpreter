@@ -1,4 +1,5 @@
 ﻿using Lox.Diagnostics;
+using Lox.Lexing;
 
 class Program {
 
@@ -34,7 +35,15 @@ class Program {
     private static void Run(string source)
     {
 
-        Console.WriteLine(source);
+        Scanner scanner = new Scanner(source, _reporter);
+        IReadOnlyList<Token> tokens = scanner.ScanTokens();
+
+        foreach (Token token in tokens)
+        {
+
+            Console.WriteLine(token.ToString());
+
+        }
 
     }
 
@@ -58,7 +67,7 @@ class Program {
     private static void RunFile(string path)
     {
 
-        if (string.IsNullOrEmpty(path))
+        if (string.IsNullOrWhiteSpace(path))
         {
 
             Console.Error.WriteLine("The given path is empty...");
