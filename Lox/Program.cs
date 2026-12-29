@@ -1,5 +1,6 @@
 ﻿using Lox.Diagnostics;
 using Lox.Lexing;
+using Lox.Syntax;
 
 class Program {
 
@@ -38,12 +39,13 @@ class Program {
         Scanner scanner = new Scanner(source, _reporter);
         IReadOnlyList<Token> tokens = scanner.ScanTokens();
 
-        foreach (Token token in tokens)
-        {
+        Parser parser = new Parser(tokens, _reporter);
+        Expr? expression = parser.Parse();
 
-            Console.WriteLine(token.ToString());
+        if (_reporter.HadError || expression == null)
+            return;
 
-        }
+        Console.WriteLine(new AstPrinter().Print(expression));
 
     }
 

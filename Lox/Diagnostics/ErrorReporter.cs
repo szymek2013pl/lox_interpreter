@@ -1,4 +1,6 @@
-﻿namespace Lox.Diagnostics;
+﻿using Lox.Lexing;
+
+namespace Lox.Diagnostics;
 
 public sealed class ErrorReporter
 {
@@ -15,6 +17,17 @@ public sealed class ErrorReporter
     {
 
         Report(line, "", message);
+
+    }
+
+    public void Error(Token token, string message)
+    {
+
+        if (token.Type == TokenType.EOF)
+            Report(token.Line, " at end", message);
+
+        else
+            Report(token.Line, $" at '{token.Lexeme}'", message);
 
     }
 
