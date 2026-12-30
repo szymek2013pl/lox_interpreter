@@ -1,10 +1,12 @@
 ﻿using Lox.Diagnostics;
 using Lox.Lexing;
+using Lox.Runtime;
 using Lox.Syntax;
 
 class Program {
 
     private static readonly ErrorReporter _reporter = new ErrorReporter();
+    private static readonly Interpreter _interpreter = new Interpreter(_reporter);
     
     static void Main(string[] args)
     {
@@ -26,7 +28,7 @@ class Program {
         else if (args.Length > 1)
         {
 
-            Console.Error.WriteLine("Usage: jlox");
+            Console.Error.WriteLine("Usage: jlox [script]");
             Environment.Exit(64);
 
         }
@@ -45,7 +47,7 @@ class Program {
         if (_reporter.HadError || expression == null)
             return;
 
-        Console.WriteLine(new AstPrinter().Print(expression));
+        _interpreter.Interpret(expression);
 
     }
 
@@ -95,6 +97,8 @@ class Program {
         Run(text);
         if (_reporter.HadError)
             Environment.Exit(65);
+        if (_reporter.HadRuntimeError)
+            Environment.Exit(70);
 
     }
 
