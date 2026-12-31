@@ -126,14 +126,14 @@ public sealed class Interpreter
 
     }
 
-    public void Interpret(Expr expression)
+    public void Interpret(List<Stmt> statements)
     {
 
         try
         {
 
-            object? value = Evaluate(expression);
-            Console.WriteLine(Stringify(value));
+            foreach (var statement in statements)
+                Execute(statement);
 
         }
 
@@ -165,6 +165,28 @@ public sealed class Interpreter
         }
             
         return Object.ToString() ?? "";
+
+    }
+
+    private void Execute(Stmt statement)
+    {
+
+        switch (statement)
+        {
+
+            case Stmt.Expression e:
+                Evaluate(e.Value);
+                break;
+
+            case Stmt.Print p:
+                object? Object = Evaluate(p.Value);
+                Console.WriteLine(Stringify(Object));
+                break;
+
+            default:
+                throw new UnreachableException();
+
+        }
 
     }
 

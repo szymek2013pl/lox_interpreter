@@ -42,12 +42,12 @@ class Program {
         IReadOnlyList<Token> tokens = scanner.ScanTokens();
 
         Parser parser = new Parser(tokens, _reporter);
-        Expr? expression = parser.Parse();
+        List<Stmt> statements = parser.Parse();
 
-        if (_reporter.HadError || expression == null)
+        if (_reporter.HadError)
             return;
 
-        _interpreter.Interpret(expression);
+        _interpreter.Interpret(statements);
 
     }
 

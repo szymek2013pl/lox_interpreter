@@ -1,5 +1,6 @@
 ﻿using Lox.Diagnostics;
 using Lox.Lexing;
+using System.Xml.Linq;
 
 namespace Lox.Syntax;
 
@@ -135,6 +136,9 @@ public sealed class Parser
             return new Expr.Grouping(expr);
 
         }
+
+        if (Match(TokenType.Identifier))
+            return new Expr.Variable(Previous());
         
         throw Error(Peek(), "Expect expression.");
 
@@ -172,22 +176,21 @@ public sealed class Parser
 
     }
 
-    public Expr? Parse()
+    public List<Stmt> Parse()
     {
 
-        try
+        List<Stmt> statements = new List<Stmt>();
+
+        while (!IsAtEnd())
         {
 
-            return Expression();
+            Stmt? statement = Declaration();
+            if (statement != null)
+                statements.Add(statement);
 
         }
 
-        catch(ParseError)
-        {
-
-            return null;
-
-        }
+        return statements;
 
     }
 
@@ -270,6 +273,70 @@ public sealed class Parser
 
         _reporter.Error(token, message);
         return new ParseError();
+
+    }
+
+    private Stmt Statement()
+    {
+
+        if (Match(TokenType.Print))
+            return PrintStatement();
+
+        return ExpressionStatement();
+
+    }
+
+    private Stmt PrintStatement()
+    {
+
+        Expr value = Expression();
+        Consume(TokenType.Semicolon, "Expect ';' after value.");
+        return new Stmt.Print(value);
+
+    }
+
+    private Stmt ExpressionStatement()
+    {
+
+        Expr value = Expression();
+        Consume(TokenType.Semicolon, "Expect ';' after expression.");
+        return new Stmt.Expression(value);
+
+    }
+
+    private Stmt? Declaration()
+    {
+
+        try
+        {
+
+            if (Match(TokenType.Var))
+                return VarDeclaration();
+            return Statement();
+
+        }
+
+        catch (ParseError)
+        {
+
+            Synchronize();
+            return null;
+
+        }
+
+    }
+
+    private Stmt VarDeclaration()
+    {
+
+        Token name = Consume(TokenType.Identifier, "Expect variable name.");
+
+        Expr? initializer = null;
+        if (Match(TokenType.Equal))
+            initializer = Expression();
+
+        Consume(TokenType.Semicolon, "Expect ';' after variable declaration.");
+        return new Stmt.Var(name, initializer);
 
     }
 
