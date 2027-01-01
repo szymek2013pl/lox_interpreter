@@ -31,6 +31,7 @@ public sealed class Interpreter
             Expr.Binary b => EvaluateBinary(b),
             Expr.Variable v => _environment.Get(v.Name),
             Expr.Assign a => EvaluateAssign(a),
+            Expr.Logical log => EvaluateLogical(log),
             _ => throw new UnreachableException()
 
         };
@@ -127,6 +128,29 @@ public sealed class Interpreter
 
     }
 
+    private object? EvaluateLogical(Expr.Logical log)
+    {
+
+        object? left = Evaluate(log.Left);
+
+        if (log.Operator.Type == TokenType.Or)
+        {
+
+            if (IsTruthy(left))
+                return left;
+        }
+        
+        else
+        {
+            if (!IsTruthy(left))
+                return left;
+
+        }
+
+        return Evaluate(log.Right);
+
+    }
+
     private bool IsTruthy(object? obj)
     {
 
@@ -204,6 +228,18 @@ public sealed class Interpreter
 
             case Stmt.Block b:
                 ExecuteBlock(b.Statements, new LoxEnvironment(_environment));
+                break;
+
+            case Stmt.If i:
+                if (IsTruthy(Evaluate(i.Condition)))
+                    Execute(i.ThenBranch);
+                else if (i.ElseBranch != null)
+                    Execute(i.ElseBranch);
+                break;
+
+            case Stmt.While w:
+                while (IsTruthy(Evaluate(w.Condition)))
+                    Execute(w.Body);
                 break;
             
             default:

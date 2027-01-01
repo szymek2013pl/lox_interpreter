@@ -282,6 +282,12 @@ public sealed class Parser
             return PrintStatement();
         if (Match(TokenType.LeftBrace))
             return new Stmt.Block(Block());
+        if (Match(TokenType.If))
+            return IfStatement();
+        if (Match(TokenType.While))
+            return WhileStatement();
+        if (Match(TokenType.For))
+            return ForStatement();
 
         return ExpressionStatement();
 
@@ -302,6 +308,76 @@ public sealed class Parser
         Expr value = Expression();
         Consume(TokenType.Semicolon, "Expect ';' after expression.");
         return new Stmt.Expression(value);
+
+    }
+
+    private Stmt IfStatement()
+    {
+
+        Consume(TokenType.LeftParen, "Expect '(' after 'if'.");
+        Expr condition = Expression();
+        Consume(TokenType.RightParen, "Expect ')' after if condition.");
+
+        Stmt thenBranch = Statement();
+        Stmt? elseBranch = null;
+        if (Match(TokenType.Else))
+            elseBranch = Statement();
+
+        return new Stmt.If(condition, thenBranch, elseBranch);
+
+    }
+
+    private Stmt WhileStatement()
+    {
+
+        Consume(TokenType.LeftParen, "Expect '(' after 'while'.");
+        Expr condition = Expression();
+        Consume(TokenType.RightParen, "Expect ')' after condition.");
+        Stmt body = Statement();
+
+        return new Stmt.While(condition, body);
+
+    }
+
+    private Stmt ForStatement()
+    {
+
+        Consume(TokenType.LeftParen, "Expect '(' after 'for'.");
+        Stmt? initializer;
+        if (Match(TokenType.Semicolon))
+            initializer = null;
+        else if (Match(TokenType.Var))
+            initializer = VarDeclaration();
+        else
+            initializer = ExpressionStatement();
+
+        Expr? condition = null;
+        if (!Check(TokenType.Semicolon))
+            condition = Expression();
+        Consume(TokenType.Semicolon, "Expect ';' after loop condition.");
+
+        Expr? increment = null;
+        if (!Check(TokenType.RightParen))
+            increment = Expression();
+        Consume(TokenType.RightParen, "Expect ')' after for clauses.");
+
+        Stmt body = Statement();
+
+        if (increment != null)
+        {
+
+            body = new Stmt.Block(new List<Stmt> { body, new Stmt.Expression(increment) });
+
+        }
+
+        if (condition == null)
+            condition = new Expr.Literal(true);
+        body = new Stmt.While(condition, body);
+
+        if (initializer != null)
+            body = new Stmt.Block(new List<Stmt> { initializer, body });
+        
+        return body;
 
     }
 
@@ -344,7 +420,7 @@ public sealed class Parser
     private Expr Assignment()
     {
 
-        Expr expression = Equality();
+        Expr expression = Or();
 
         if (Match(TokenType.Equal))
         {
@@ -384,6 +460,42 @@ public sealed class Parser
 
         Consume(TokenType.RightBrace, "Expect '}' after block.");
         return statements;
+
+    }
+
+    private Expr Or()
+    {
+
+        Expr expression = And();
+
+        while (Match(TokenType.Or))
+        {
+
+            Token op = Previous();
+            Expr right = And();
+            expression = new Expr.Logical(expression, op, right);
+
+        }
+
+        return expression;
+
+    }
+
+    private Expr And()
+    {
+
+        Expr expression = Equality();
+
+        while (Match(TokenType.And))
+        {
+
+            Token op = Previous();
+            Expr right = Equality();
+            expression = new Expr.Logical(expression, op, right);
+
+        }
+
+        return expression;
 
     }
 
