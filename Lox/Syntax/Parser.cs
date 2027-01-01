@@ -1,6 +1,5 @@
 ﻿using Lox.Diagnostics;
 using Lox.Lexing;
-using System.Xml.Linq;
 
 namespace Lox.Syntax;
 
@@ -9,7 +8,7 @@ public sealed class Parser
 
     private sealed class ParseError : Exception { }
 
-    private IReadOnlyList<Token> _tokens;
+    private readonly IReadOnlyList<Token> _tokens;
     private int _current = 0;
     private readonly ErrorReporter _reporter;
 
@@ -24,7 +23,7 @@ public sealed class Parser
     private Expr Expression()
     {
 
-        return Equality();
+        return Assignment();
 
     }
 
@@ -337,6 +336,33 @@ public sealed class Parser
 
         Consume(TokenType.Semicolon, "Expect ';' after variable declaration.");
         return new Stmt.Var(name, initializer);
+
+    }
+
+    private Expr Assignment()
+    {
+
+        Expr expression = Equality();
+
+        if (Match(TokenType.Equal))
+        {
+
+            Token equals = Previous();
+            Expr value = Assignment();
+
+            if (expression is Expr.Variable v)
+            {
+
+                Token name = v.Name;
+                return new Expr.Assign(name, value);
+
+            }
+
+            Error(equals, "Invalid assignment target.");
+
+        }
+
+        return expression;
 
     }
 

@@ -10,6 +10,7 @@ public sealed class Interpreter
 {
 
     private readonly ErrorReporter _reporter;
+    private LoxEnvironment _environment = new LoxEnvironment();
 
     public Interpreter(ErrorReporter reporter)
     {
@@ -28,6 +29,8 @@ public sealed class Interpreter
             Expr.Grouping g => Evaluate(g.Expression),
             Expr.Unary u => EvaluateUnary(u),
             Expr.Binary b => EvaluateBinary(b),
+            Expr.Variable v => _environment.Get(v.Name),
+            Expr.Assign a => EvaluateAssign(a),
             _ => throw new UnreachableException()
 
         };
@@ -115,6 +118,15 @@ public sealed class Interpreter
 
     }
 
+    private object? EvaluateAssign(Expr.Assign a)
+    {
+
+        object? value = Evaluate(a.Value);
+        _environment.Assign(a.Name, value);
+        return value;
+
+    }
+
     private bool IsTruthy(object? obj)
     {
 
@@ -181,6 +193,13 @@ public sealed class Interpreter
             case Stmt.Print p:
                 object? Object = Evaluate(p.Value);
                 Console.WriteLine(Stringify(Object));
+                break;
+
+            case Stmt.Var v:
+                object? value = null;
+                if (v.Initializer != null)
+                    value = Evaluate(v.Initializer);
+                _environment.Define(v.Name.Lexeme, value);
                 break;
 
             default:
