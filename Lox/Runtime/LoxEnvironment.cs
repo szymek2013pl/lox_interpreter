@@ -6,7 +6,22 @@ public sealed class LoxEnvironment
 {
 
     private readonly Dictionary<string, object?> _values = new Dictionary<string, object?>();
+    private readonly LoxEnvironment? _enclosing;
 
+    public LoxEnvironment()
+    {
+
+        _enclosing = null;
+
+    }
+
+    public LoxEnvironment(LoxEnvironment enclosing)
+    {
+
+        _enclosing = enclosing;
+
+    }
+    
     public void Define(string name, object? value)
     {
 
@@ -18,6 +33,9 @@ public sealed class LoxEnvironment
     
         if (_values.ContainsKey(name.Lexeme))
             return _values[name.Lexeme];
+
+        if (_enclosing != null)
+            return _enclosing.Get(name);
 
         throw new RuntimeError(name, $"Undefined variable '{name.Lexeme}'.");
 
@@ -33,6 +51,15 @@ public sealed class LoxEnvironment
             return;
 
         }
+
+        if (_enclosing != null)
+        {
+
+            _enclosing.Assign(name, value);
+            return;
+
+        }
+        
 
         throw new RuntimeError(name, $"Undefined variable '{name.Lexeme}'.");
 

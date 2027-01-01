@@ -202,8 +202,36 @@ public sealed class Interpreter
                 _environment.Define(v.Name.Lexeme, value);
                 break;
 
+            case Stmt.Block b:
+                ExecuteBlock(b.Statements, new LoxEnvironment(_environment));
+                break;
+            
             default:
                 throw new UnreachableException();
+
+        }
+
+    }
+
+    public void ExecuteBlock(List<Stmt> statements, LoxEnvironment environment)
+    {
+
+        LoxEnvironment previous = _environment;
+
+        try
+        {
+
+            _environment = environment;
+
+            foreach (var statement in statements)
+                Execute(statement);
+
+        }
+
+        finally
+        {
+
+            _environment = previous;
 
         }
 
